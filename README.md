@@ -36,6 +36,10 @@ That doesn't mean we ignore template languages entirely. We support them by exte
 >
 > The most easy recognizable difference is that markup languages do not have control flow constructs like loops (for, while) and conditionals (if, else), while template languages do.
 
+### Explicit and understandable compile pipeline
+
+Pipeline in Pingu is designed to be explicit and understandable. Each stage of the pipeline is clearly defined, and plugins are used to handle specific transformations or processing tasks. This approach ensures that users can easily follow and customize the build process according to their needs.
+
 ## Credit
 
 This project is inspired by and built upon the work of the open-source community. Special thanks to all contributors and maintainers of the libraries and tools used in this monorepo.
