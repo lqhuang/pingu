@@ -53,6 +53,7 @@ catalog:
   "@phosphor-icons/react": ^2.1.10
 
   eslint: ^10.13.0
+  chokidar: ^6.0.0
 
 overrides:
   "es-set-tostringtag": "npm:@nolyfill/es-set-tostringtag@^1"
