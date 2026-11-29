@@ -1,0 +1,11 @@
+{
+  "name": "@pingu/tsconfig",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./*.json": "./*.json"
+  },
+  "files": [
+    "."
+  ]
+}
