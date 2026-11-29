@@ -1,16 +1,19 @@
 {
   "name": "@pingu/cli",
   "version": "0.1.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
+  "description": "Preview and build a directory of content.",
+  "bin": { "pingu": "./src/main.ts" },
   "license": "Apache-2.0",
   "type": "module",
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@pingu/core": "workspace:*",
+    "chokidar": "catalog:",
+    "effection": "^4.2.0",
+    "hono": "catalog:"
+  },
   "devDependencies": {
-    "chokidar": "catalog:"
+    "@pingu/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
   }
 }

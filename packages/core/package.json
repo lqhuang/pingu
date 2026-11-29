@@ -1,13 +1,24 @@
 {
   "name": "@pingu/core",
   "version": "0.1.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
-  "keywords": [],
-  "author": "",
+  "description": "Discover content and build a static site with Waku.",
+  "exports": "./src/index.ts",
   "license": "Apache-2.0",
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "ata-validator": "catalog:",
+    "markdown-it": "^15.0.3",
+    "markdown-it-anchor": "^10.1.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-server-dom-webpack": "catalog:",
+    "tinyglobby": "^0.2.15",
+    "waku": "catalog:",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@pingu/tsconfig": "workspace:*",
+    "@types/markdown-it": "^14.1.2",
+    "@types/node": "catalog:"
+  }
 }
