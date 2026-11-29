@@ -1,0 +1,61 @@
+autoDedupe: true
+
+packages:
+  - apps/*
+  - packages/*
+  - packages/third-party/*
+  - packages/toolchain/*
+
+allowBuilds:
+  "@swc/core": true
+  esbuild: true
+  protobufjs: false
+
+catalog:
+  typescript: "npm:@typescript/typescript6@^6.0.2"
+  "@typescript/native": "npm:typescript@^7.0.2"
+
+  "@types/node": ^26.6.5
+  vitest: ^5.0.5
+  vite: ^8.3.4
+  "@vitejs/plugin-react": ^6.1.2
+  rolldown: ^1.2.2
+  "@rolldown/plugin-babel": ^0.3.2
+
+  zod: ^4.6.7
+  ata-validator: ^v1.66.0
+  neverthrow: ^8.2.0
+  tslog: ^5.2.0
+  destr: ^2.0.5
+  "@t3-oss/env-core": ^0.13.11
+  dotenv: ^18.0.8
+  date-fns: ^4.4.0
+  "@date-fns/tz": ^1.5.0
+  ts-pattern: ^5.9.2
+  es-toolkit: ^1.52.0
+  citty: ^0.2.2
+
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  "@types/react": ^19.3.0
+  "@types/react-dom": ^19.3.0
+  react-server-dom-webpack: ^19.3.1
+  babel-plugin-react-compiler: ^1.0.0
+
+  jotai: ^3.0.1
+  jotai-babel: ^0.3.0
+
+  hono: ^4.13.13
+  waku: ^1.0.0-rc.5
+  "@stylexjs/stylex": ^0.19.1
+  "@stylexjs/unplugin": ^0.19.1
+  react-aria-components: ^1.22.1
+  "@phosphor-icons/react": ^2.1.10
+
+  eslint: ^10.13.0
+
+overrides:
+  "es-set-tostringtag": "npm:@nolyfill/es-set-tostringtag@^1"
+  "hasown": "npm:@nolyfill/hasown@^1"
+  "safe-buffer": "npm:@nolyfill/safe-buffer@^1"
+  "side-channel": "npm:@nolyfill/side-channel@^1"
