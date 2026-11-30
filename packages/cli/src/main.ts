@@ -6,7 +6,8 @@ import { exit, main, until } from 'effection'
 import { build } from './build.ts'
 import { dev } from './dev.ts'
 
-const usage = 'Usage: pingu dev [directory | file.md] [--port 3000]\n       pingu build [directory]'
+const usage =
+  'Usage: pingu dev [directory | file.md | file.mdx] [--port 3000]\n       pingu build [directory]'
 
 await main(function* (args) {
   try {
@@ -16,7 +17,10 @@ await main(function* (args) {
     } = parseArgs({
       args,
       allowPositionals: true,
-      options: { port: { type: 'string' }, help: { type: 'boolean', short: 'h' } },
+      options: {
+        port: { type: 'string' },
+        help: { type: 'boolean', short: 'h' },
+      },
     })
     if (values.help) {
       console.log(usage)
@@ -32,7 +36,10 @@ await main(function* (args) {
     const stats = yield* until(stat(input))
     const root = stats.isDirectory() ? input : dirname(input)
     const single = stats.isDirectory() ? undefined : basename(input)
-    if (single && !(command === 'dev' && stats.isFile() && single.endsWith('.md')))
+    if (
+      single &&
+      !(command === 'dev' && stats.isFile() && /\.mdx?$/.test(single))
+    )
       throw new Error(usage)
     if (command === 'dev') {
       const port = Number(values.port ?? 3000)

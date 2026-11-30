@@ -23,41 +23,73 @@ export function frontMatter(text: string) {
   const match = /^---[\t ]*\r?\n([\s\S]*?)^---[\t ]*(?:\r?\n|$)/m.exec(text)
   if (!match) throw new Error('unclosed YAML front matter')
   const data: unknown = parse(match[1] ?? '')
-  return { markdown: text.slice(match[0].length), data: data ?? {} }
+  // Keep source line numbers in MDX compiler diagnostics and Node stack traces.
+  return {
+    markdown: match[0].replace(/[^\r\n]/g, '') + text.slice(match[0].length),
+    data: data ?? {},
+  }
 }
 
 export function contentData(value: unknown, source: string) {
   const result = checkData(value)
   if (!result.valid)
-    throw new SourceError(source, `invalid page metadata: ${JSON.stringify(result.errors)}`)
+    throw new SourceError(
+      source,
+      `invalid page metadata: ${JSON.stringify(result.errors)}`,
+    )
   return result.data
 }
 
 export function parseBody(markdown: string) {
   const tokens = md.parse(markdown, {})
-  const heading = tokens.findIndex((t) => t.type === 'heading_open' && t.tag === 'h1')
-  return { tokens, title: heading < 0 ? undefined : tokens[heading + 1]?.content }
+  const heading = tokens.findIndex(
+    (t) => t.type === 'heading_open' && t.tag === 'h1',
+  )
+  return {
+    tokens,
+    title: heading < 0 ? undefined : tokens[heading + 1]?.content,
+  }
 }
 
-export function renderBody(
-  tokens: Token[],
-  from: string,
+export function sourceReferences(
+  assetFiles: Set<string>,
   urls: Map<string, string>,
-  asset: (source: string) => string,
+  copy: (name: string, source: string) => void,
 ) {
-  function rewrite(token: Token) {
-    const attr = token.type === 'link_open' ? 'href' : token.type === 'image' ? 'src' : undefined
-    const ref = attr && token.attrGet(attr)
-    if (attr && typeof ref === 'string' && ref && !/^(?:[a-z][\w+.-]*:|\/\/|[?#])/i.test(ref)) {
-      const suffix = ref.search(/[?#]/)
-      const path = decodeURIComponent(suffix < 0 ? ref : ref.slice(0, suffix))
-      // Absolute links name published URLs. Relative links name source files.
-      if (!path.startsWith('/')) {
-        const target = posix.normalize(posix.join(posix.dirname(from), path))
-        const url = urls.get(target) ?? asset(target)
-        token.attrSet(attr, url + (suffix < 0 ? '' : ref.slice(suffix)))
-      }
+  return (from: string, ref: string) => {
+    if (!ref || /^(?:[a-z][\w+.-]*:|[/?#])/i.test(ref)) return ref
+    const suffix = ref.search(/[?#]/)
+    let path: string
+    try {
+      path = decodeURIComponent(suffix < 0 ? ref : ref.slice(0, suffix))
+    } catch {
+      throw new SourceError(from, `invalid reference: ${ref}`)
     }
+    if (path.startsWith('/')) return ref
+    const target = posix.normalize(posix.join(posix.dirname(from), path))
+    let url = urls.get(target)
+    if (!url) {
+      if (!assetFiles.has(target))
+        throw new SourceError(from, `missing or unpublished reference: ${ref}`)
+      const name = `_assets/${target}`
+      copy(name, target)
+      url = '/' + name.split('/').map(encodeURIComponent).join('/')
+      urls.set(target, url)
+    }
+    return url + (suffix < 0 ? '' : ref.slice(suffix))
+  }
+}
+
+export function renderBody(tokens: Token[], resolve: (ref: string) => string) {
+  function rewrite(token: Token) {
+    const attr =
+      token.type === 'link_open'
+        ? 'href'
+        : token.type === 'image'
+          ? 'src'
+          : undefined
+    const ref = attr && token.attrGet(attr)
+    if (attr && typeof ref === 'string') token.attrSet(attr, resolve(ref))
     token.children?.forEach(rewrite)
   }
   tokens.forEach(rewrite)

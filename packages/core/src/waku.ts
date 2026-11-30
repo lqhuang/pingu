@@ -1,12 +1,17 @@
 import { spawn } from 'node:child_process'
-import { mkdir, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Config } from 'waku/config'
 import { outputName, permalink } from './paths.ts'
 import type { RenderPlan } from './types.ts'
 
-const frameworkPackages = ['waku', 'react', 'react-dom', 'react-server-dom-webpack']
+const frameworkPackages = [
+  'waku',
+  'react',
+  'react-dom',
+  'react-server-dom-webpack',
+]
 
 function serverEntry(plan: RenderPlan): string {
   const modules = new Map<string, string>()
@@ -33,10 +38,13 @@ function serverEntry(plan: RenderPlan): string {
       return (${tree});
     } }]`
   })
-  const Root = plan.rootComponent ? component(plan.rootComponent) : 'DefaultRoot'
+  const Root = plan.rootComponent
+    ? component(plan.rootComponent)
+    : 'DefaultRoot'
   const imports = Array.from(
     modules,
-    ([file, name]) => `import ${name} from ${JSON.stringify(file.split(sep).join('/'))};`,
+    ([file, name]) =>
+      `import ${name} from ${JSON.stringify(file.split(sep).join('/'))};`,
   )
 
   return `import adapter from 'waku/adapters/node';
@@ -74,16 +82,31 @@ export default adapter({
 `
 }
 
-async function runWakuBuild(project: string, signal: AbortSignal): Promise<void> {
+async function runWakuBuild(
+  project: string,
+  signal: AbortSignal,
+  mdx: boolean,
+): Promise<void> {
   signal.throwIfAborted()
-  const cli = fileURLToPath(new URL('./cli.js', import.meta.resolve('waku/package.json')))
-  const child = spawn(process.execPath, ['--enable-source-maps', cli, 'build'], {
-    cwd: project,
-    env: { ...process.env, NODE_ENV: 'production' },
-    stdio: ['ignore', 'ignore', 'pipe'],
-    signal,
-    killSignal: 'SIGKILL',
-  })
+  const cli = fileURLToPath(
+    new URL('./cli.js', import.meta.resolve('waku/package.json')),
+  )
+  // @mdx-js/node-loader exposes an asynchronous Node load hook.
+  const register = `import {register} from 'node:module'; register(${JSON.stringify(new URL('./mdx-loader.ts', import.meta.url).href)})`
+  const preload = mdx
+    ? ['--import', 'data:text/javascript,' + encodeURIComponent(register)]
+    : []
+  const child = spawn(
+    process.execPath,
+    ['--enable-source-maps', ...preload, cli, 'build'],
+    {
+      cwd: project,
+      env: { ...process.env, NODE_ENV: 'production' },
+      stdio: ['ignore', 'ignore', 'pipe'],
+      signal,
+      killSignal: 'SIGKILL',
+    },
+  )
   let diagnostic = ''
   child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
     diagnostic = (diagnostic + chunk).slice(-65536)
@@ -94,7 +117,9 @@ async function runWakuBuild(project: string, signal: AbortSignal): Promise<void>
   })
   // The caller may delete workDir immediately after cancellation. Wait for exit,
   // not just the AbortError emitted when Node requests termination.
-  const code = await new Promise<number | null>((done) => child.once('close', done))
+  const code = await new Promise<number | null>((done) =>
+    child.once('close', done),
+  )
   signal.throwIfAborted()
   if (error) throw error
   if (code !== 0) {
@@ -109,14 +134,15 @@ export async function renderWaku(
   plan: RenderPlan,
   workDir: string,
   signal: AbortSignal,
-): Promise<string> {
+) {
   signal.throwIfAborted()
   const project = resolve(workDir, 'waku')
   const output = join(project, 'dist', 'public')
+  let assets: [string, string][] = []
   if (!plan.pages.length) {
     await mkdir(output, { recursive: true })
     signal.throwIfAborted()
-    return output
+    return { directory: output, assets }
   }
 
   const src = join(project, 'src')
@@ -124,21 +150,42 @@ export async function renderWaku(
   await mkdir(src, { recursive: true })
   await mkdir(dependencies)
   for (const pkg of frameworkPackages) {
-    const installed = dirname(fileURLToPath(import.meta.resolve(`${pkg}/package.json`)))
+    const installed = dirname(
+      fileURLToPath(import.meta.resolve(`${pkg}/package.json`)),
+    )
     await symlink(installed, join(dependencies, pkg), 'junction')
   }
   // External JSX resolves the same React as Waku, even in a plain content directory.
   const config: Config = {
     vite: {
       resolve: { dedupe: frameworkPackages },
-      environments: { rsc: { build: { sourcemap: true } }, ssr: { build: { sourcemap: true } } },
+      environments: {
+        rsc: { build: { sourcemap: true } },
+        ssr: { build: { sourcemap: true } },
+      },
     },
   }
-  await writeFile(join(project, 'package.json'), '{"private":true,"type":"module"}', { signal })
-  await writeFile(join(project, 'waku.config.js'), `export default ${JSON.stringify(config)};`, {
-    signal,
-  })
+  await writeFile(
+    join(project, 'package.json'),
+    '{"private":true,"type":"module"}',
+    { signal },
+  )
+  const plugin = plan.mdx
+    ? `const { mdxBuild } = await import(/* @vite-ignore */ new URL(${JSON.stringify(new URL('./mdx-build.ts', import.meta.url).href)}).href);
+config.vite.plugins = [mdxBuild(${JSON.stringify(plan.mdx)})];`
+    : ''
+  await writeFile(
+    join(project, 'waku.config.js'),
+    `const config = ${JSON.stringify(config)};\n${plugin}\nexport default config;`,
+    {
+      signal,
+    },
+  )
   await writeFile(join(src, 'waku.server.tsx'), serverEntry(plan), { signal })
-  await runWakuBuild(project, signal)
-  return output
+  await runWakuBuild(project, signal, !!plan.mdx)
+  if (plan.mdx)
+    assets = JSON.parse(
+      await readFile(join(project, 'dist/server/mdx-assets.json'), 'utf8'),
+    ) as [string, string][]
+  return { directory: output, assets }
 }

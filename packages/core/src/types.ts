@@ -18,7 +18,18 @@ export interface ContentData {
 }
 
 export interface PinguConfig {
-  formats?: Record<string, (text: string, file: string) => { markdown: string; data?: ContentData }>
+  formats?: Record<
+    string,
+    (
+      text: string,
+      file: string,
+    ) => (
+      | { markdown: string; mdx?: never }
+      | { mdx: string; markdown?: never }
+    ) & {
+      data?: ContentData
+    }
+  >
 }
 
 export interface RenderPage {
@@ -32,4 +43,13 @@ export interface RenderPlan {
   pages: RenderPage[]
   entries: ContentEntry[]
   rootComponent?: string
+  mdx?: MdxSite
+}
+
+export interface MdxSite {
+  root: string
+  assetFiles: string[]
+  urls: [string, string][]
+  generated: Record<string, string>
+  caseSensitive: boolean
 }

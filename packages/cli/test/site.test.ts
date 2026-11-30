@@ -98,13 +98,140 @@ await test('layouts, a tag index and source links use final URLs, including cust
   await assert.rejects(html('post/_meta.ts'), { code: 'ENOENT' })
 })
 
-await test('input conflicts and broken references fail without replacing the last successful export', async (t) => {
+await test('native and generated MDX embed the same fragment at different URLs', async (t) => {
+  const root = await site(t)
+  const html = (name: string) => readFile(join(root, 'dist', name), 'utf8')
+  await put(root, 'posts/_meta.js', 'export default {segment: "post"}')
+  await put(
+    root,
+    'posts/_layout.jsx',
+    'export default ({children}) => <section data-post="yes">{children}</section>',
+  )
+  await put(
+    root,
+    'posts/intro.md',
+    '---\npermalink: /start/\n---\n# Start\n\n[Guide](./hello.mdx#demo)',
+  )
+  await put(
+    root,
+    'posts/_components/tip.mdx',
+    `---
+title: Never a page
+---
+import Detail from './detail.mdx'
+
+<Detail />
+
+<small>{props.page.url}</small>
+
+![Figure](./figure.svg) [Start](../intro.md?ref=tip#start)`,
+  )
+  await put(
+    root,
+    'posts/_components/detail.mdx',
+    "import * as React from 'react'\nimport { Badge } from './badge.tsx'\n\n<React.Fragment><Badge /></React.Fragment>",
+  )
+  await put(
+    root,
+    'posts/_components/badge.tsx',
+    "'use client'\nexport const Badge = () => <button>More detail</button>",
+  )
+  await put(
+    root,
+    'posts/_components/figure.svg',
+    '<svg><title>Fragment figure</title></svg>',
+  )
+  await put(
+    root,
+    'posts/hello.mdx',
+    `---
+title: The guide
+tags: [guide]
+---
+import Tip from './_components/tip.mdx'
+export const title = 'Not metadata'
+
+# Demo
+
+<Tip page={props.page} />
+
+<a href="./intro.md">Literal</a>`,
+  )
+  await put(root, 'posts/glossary.mdx', '# Glossary\n\nShared definition.')
+  const guide = `---
+permalink: /wrong/
+---
+
+import Tip from '../posts/_components/tip.mdx'
+import Glossary from '../posts/glossary.mdx'
+
+# Setup
+
+<Tip page={props.page} />
+
+<Glossary />
+
+<nav>{props.entries.map(e => <a key={e.url} href={e.url}>{e.title}</a>)}</nav>`
+  await put(
+    root,
+    'pingu.config.ts',
+    `export default {formats: {'.json': text => JSON.parse(text)}}`,
+  )
+  await put(root, 'notes/setup.json', JSON.stringify({ mdx: guide }))
+  await exec(process.execPath, [cli, 'build', root])
+
+  const article = await html('post/hello/index.html')
+  const setup = await html('notes/setup/index.html')
+  assert.match(article, /data-post="yes"/)
+  assert.match(article, /<h1 id="demo">Demo<\/h1>/)
+  assert.match(article, /href="\.\/intro.md">Literal/)
+  assert.match(article, /<small>\/post\/hello\/<\/small>/)
+  assert.match(setup, /<small>\/notes\/setup\/<\/small>/)
+  for (const host of [article, setup]) {
+    assert.match(host, /<button>More detail<\/button>/)
+    assert.match(host, /href="\/start\/\?ref=tip#start"/)
+    const image = /<img src="([^"]+)" alt="Figure"/.exec(host)?.[1]
+    assert.ok(image)
+    assert.equal(await html(image), '<svg><title>Fragment figure</title></svg>')
+  }
+  assert.match(await html('start/index.html'), /href="\/post\/hello\/#demo"/)
+  assert.match(setup, /<p>Shared definition\.<\/p>/)
+  assert.doesNotMatch(setup, /data-post="yes"|Never a page/)
+  assert.match(setup, /href="\/notes\/setup\/">Setup<\/a>/)
+  assert.match(setup, /href="\/post\/hello\/">The guide<\/a>/)
+  assert.match(setup, /href="\/post\/glossary\/">Glossary<\/a>/)
+  assert.match(await html('post/glossary/index.html'), /data-post="yes"/)
+  await assert.rejects(html('post/_components/tip/index.html'), {
+    code: 'ENOENT',
+  })
+
+  await put(root, 'posts/_components/detail.mdx', '{props.missing.value}')
+  await assert.rejects(exec(process.execPath, [cli, 'build', root]), {
+    code: 1,
+    stderr: /posts\/_components\/detail\.mdx/,
+  })
+  assert.equal(await html('post/hello/index.html'), article)
+  assert.equal(await html('notes/setup/index.html'), setup)
+})
+
+await test('input conflicts and broken references fail without replacing the last successful export', ;async (t) => {
   const root = await site(t)
   const run = () => exec(process.execPath, [cli, 'build', root])
   await put(root, 'posts/one.md', '# Original')
   await put(root, 'posts/_meta.ts', 'export default {segment:"post"}')
   await run()
   const previous = await readFile(join(root, 'dist/post/one/index.html'))
+  // Discovery must report the URL collision before executing either article.
+  await put(
+    root,
+    'posts/one.mdx',
+    `export const title = (() => { throw Error('evaluated') })()\n\n# Other`,
+  )
+  await assert.rejects(run(), {
+    code: 1,
+    stderr: /(?=.*posts\/one\.md\b)(?=.*posts\/one\.mdx)(?=.*\/post\/one\/)/,
+  })
+  await rm(join(root, 'posts/one.mdx'))
   await put(root, 'posts/_meta.js', 'export default {segment:"ignored"}')
   await assert.rejects(run(), { code: 1, stderr: /posts.*_meta.ts.*_meta.js/ })
   await rm(join(root, 'posts/_meta.js'))
@@ -124,7 +251,10 @@ await test('input conflicts and broken references fail without replacing the las
   }
   await put(root, 'posts/one.md', '[missing](./gone.md)')
   await assert.rejects(run(), { code: 1, stderr: /posts\/one.md.*gone.md/ })
-  assert.deepEqual(await readFile(join(root, 'dist/post/one/index.html')), previous)
+  assert.deepEqual(
+    await readFile(join(root, 'dist/post/one/index.html')),
+    previous,
+  )
 })
 
 await test('preview retains the good page on a layout error and picks up repairs and newly added entries', async (t) => {

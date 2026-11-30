@@ -6,19 +6,27 @@
   "license": "Apache-2.0",
   "type": "module",
   "dependencies": {
+    "@mdx-js/mdx": "^3.1.1",
+    "@mdx-js/node-loader": "^3.1.1",
+    "astring": "^1.9.0",
     "ata-validator": "catalog:",
     "markdown-it": "^15.0.3",
     "markdown-it-anchor": "^10.1.0",
+    "mdast-util-to-string": "^4.0.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-server-dom-webpack": "catalog:",
+    "rehype-slug": "^6.0.0",
+    "remark-gfm": "^4.0.1",
     "tinyglobby": "^0.2.15",
+    "unist-util-visit": "^5.2.0",
     "waku": "catalog:",
     "yaml": "^2.8.1"
   },
   "devDependencies": {
     "@pingu/tsconfig": "workspace:*",
     "@types/markdown-it": "^14.1.2",
+    "@types/mdast": "^4.0.4",
     "@types/node": "catalog:"
   }
 }

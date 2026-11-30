@@ -2,9 +2,26 @@ import { readFile } from 'node:fs/promises'
 import { join, posix, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { glob } from 'tinyglobby'
-import { contentData, frontMatter, parseBody, renderBody } from './markdown.ts'
-import { outputName, permalink, segment, SourceError, trackOutputPaths } from './paths.ts'
-import type { ContentData, PinguConfig, RenderPage, RenderPlan } from './types.ts'
+import {
+  contentData,
+  frontMatter,
+  parseBody,
+  renderBody,
+  sourceReferences,
+} from './markdown.ts'
+import {
+  outputName,
+  permalink,
+  segment,
+  SourceError,
+  trackOutputPaths,
+} from './paths.ts'
+import type {
+  ContentData,
+  PinguConfig,
+  RenderPage,
+  RenderPlan,
+} from './types.ts'
 
 export interface DiscoveryInput {
   root: string
@@ -22,22 +39,31 @@ function record(value: unknown): value is Record<string, unknown> {
 
 async function loadDefault(file: string): Promise<unknown> {
   try {
-    const mod = (await import(pathToFileURL(file).href)) as { default?: unknown }
+    const mod = (await import(pathToFileURL(file).href)) as {
+      default?: unknown
+    }
     return mod.default
   } catch (cause) {
-    throw new SourceError(file, cause instanceof Error ? cause.message : String(cause))
+    throw new SourceError(
+      file,
+      cause instanceof Error ? cause.message : String(cause),
+    )
   }
 }
 
 function formatsFrom(value: unknown): NonNullable<PinguConfig['formats']> {
-  if (!record(value)) throw new SourceError('pingu.config.ts', 'expected a default config object')
+  if (!record(value))
+    throw new SourceError('pingu.config.ts', 'expected a default config object')
   const formats = value['formats'] ?? {}
   if (!record(formats))
-    throw new SourceError('pingu.config.ts', 'expected formats to map extensions to functions')
+    throw new SourceError(
+      'pingu.config.ts',
+      'expected formats to map extensions to functions',
+    )
   for (const [ext, format] of Object.entries(formats)) {
     if (
       !/^\.[a-z0-9]+$/i.test(ext) ||
-      ['.md', '.html', '.jsx', '.tsx', '.ts', '.js'].includes(ext) ||
+      ['.md', '.mdx', '.html', '.jsx', '.tsx', '.ts', '.js'].includes(ext) ||
       typeof format !== 'function'
     ) {
       throw new SourceError('pingu.config.ts', `invalid custom format: ${ext}`)
@@ -46,7 +72,11 @@ function formatsFrom(value: unknown): NonNullable<PinguConfig['formats']> {
   return formats as NonNullable<PinguConfig['formats']>
 }
 
-export async function discover({ root, single, caseSensitive }: DiscoveryInput): Promise<SitePlan> {
+export async function discover({
+  root,
+  single,
+  caseSensitive,
+}: DiscoveryInput): Promise<SitePlan> {
   const files = new Set(
     (
       await glob('**/*', {
@@ -86,15 +116,29 @@ export async function discover({ root, single, caseSensitive }: DiscoveryInput):
     } else if (
       file
         .split('/')
-        .some((part) => ['_components', '_hooks', '_actions', '_api', '_slices'].includes(part))
+        .some((part) =>
+          ['_components', '_hooks', '_actions', '_api', '_slices'].includes(
+            part,
+          ),
+        )
     ) {
       continue
     } else if (base === '_meta.ts' || base === '_meta.js') {
-      if (files.has(posix.join(dir, '_meta.ts')) && files.has(posix.join(dir, '_meta.js'))) {
-        throw new SourceError(dir, 'both _meta.ts and _meta.js exist; keep only one')
+      if (
+        files.has(posix.join(dir, '_meta.ts')) &&
+        files.has(posix.join(dir, '_meta.js'))
+      ) {
+        throw new SourceError(
+          dir,
+          'both _meta.ts and _meta.js exist; keep only one',
+        )
       }
       const config = await loadDefault(join(root, file))
-      if (!record(config)) throw new SourceError(file, 'expected a default directory config object')
+      if (!record(config))
+        throw new SourceError(
+          file,
+          'expected a default directory config object',
+        )
       segments.set(dir, segment(config['segment'], file))
     } else if (/^_layout\.[jt]sx$/.test(base)) {
       const other = layouts.get(dir)
@@ -102,19 +146,27 @@ export async function discover({ root, single, caseSensitive }: DiscoveryInput):
       layouts.set(dir, join(root, file))
     } else if (/^_root\.[jt]sx$/.test(base)) {
       if (dir !== '.' || rootComponent)
-        throw new SourceError(file, 'only one _root is allowed, at the CLI page root')
+        throw new SourceError(
+          file,
+          'only one _root is allowed, at the CLI page root',
+        )
       rootComponent = join(root, file)
     } else if (!single || file === single) {
       const ext = posix.extname(file)
-      if (['.md', '.html', '.jsx', '.tsx'].includes(ext) || Object.hasOwn(formats, ext))
+      if (
+        ['.md', '.mdx', '.html', '.jsx', '.tsx'].includes(ext) ||
+        Object.hasOwn(formats, ext)
+      )
         sources.push(file)
     }
   }
-  if (!sources.length) throw new SourceError(single ?? root, 'no content pages found')
+  if (!sources.length)
+    throw new SourceError(single ?? root, 'no content pages found')
 
   const pages: RenderPage[] = []
   const entries: SitePlan['entries'] = []
   const bodies = new Map<string, ReturnType<typeof parseBody>>()
+  const generated = new Map<string, string>()
   for (const file of sources) {
     try {
       const parts = file.split('/').slice(0, -1)
@@ -127,13 +179,30 @@ export async function discover({ root, single, caseSensitive }: DiscoveryInput):
       )
       const processor = formats[ext]
       let data: ContentData = {}
-      if (ext === '.md' || processor) {
+      let heading: string | undefined
+      const content = ext === '.md' || ext === '.mdx' || !!processor
+      if (content) {
         const text = await readFile(join(root, file), 'utf8')
-        const body = processor ? processor(text, file) : frontMatter(text)
-        if (typeof body.markdown !== 'string')
-          throw new Error('format must return a markdown string')
-        data = contentData(body.data ?? {}, file)
-        bodies.set(file, parseBody(body.markdown))
+        const result = processor ? processor(text, file) : frontMatter(text)
+        data = contentData(result.data ?? {}, file)
+        const body = 'mdx' in result ? result.mdx : result.markdown
+        if (
+          typeof body !== 'string' ||
+          ('mdx' in result && 'markdown' in result)
+        )
+          throw new Error(
+            'format must return exactly one markdown or mdx string',
+          )
+        if (ext === '.mdx' || 'mdx' in result) {
+          if (processor)
+            generated.set(join(root, file).split(sep).join('/'), body)
+          if (data.title === undefined)
+            heading = (await import('./mdx.ts')).mdxTitle(body, file)
+        } else {
+          const parsed = parseBody(body)
+          bodies.set(file, parsed)
+          heading = parsed.title
+        }
       }
       if (ext === '.html') route.push(segment(base, file))
       else if (stem !== 'index') route.push(segment(stem, file))
@@ -150,11 +219,11 @@ export async function discover({ root, single, caseSensitive }: DiscoveryInput):
       claim(outputName(url), file)
       const entry = {
         url,
-        title: data.title ?? bodies.get(file)?.title ?? stem,
+        title: data.title ?? heading ?? stem,
         tags: data.tags ?? [],
         ...(data.date !== undefined && { date: data.date }),
       }
-      if (bodies.has(file)) entries.push(entry)
+      if (content) entries.push(entry)
       pages.push({
         entry,
         source: join(root, file),
@@ -162,21 +231,39 @@ export async function discover({ root, single, caseSensitive }: DiscoveryInput):
       })
     } catch (cause) {
       if (cause instanceof SourceError) throw cause
-      throw new SourceError(file, cause instanceof Error ? cause.message : String(cause))
+      throw new SourceError(
+        file,
+        cause instanceof Error ? cause.message : String(cause),
+      )
     }
   }
 
+  const assetFiles = [...files].filter(
+    (file) =>
+      !/\.(?:[mc]?[jt]sx?|mdx?|html)$/i.test(file) &&
+      !Object.hasOwn(formats, posix.extname(file)),
+  )
+  const resolve = sourceReferences(new Set(assetFiles), urls, copy)
   for (const page of pages) {
     const file = relative(root, page.source).split(sep).join('/')
     const body = bodies.get(file)
-    if (!body) continue
-    page.html = renderBody(body.tokens, file, urls, (target) => {
-      if (!files.has(target) || /\.(?:[mc]?[jt]sx?|md)$/i.test(target))
-        throw new SourceError(file, `missing or unpublished reference: ${target}`)
-      const name = `_assets/${target}`
-      copy(name, target)
-      return '/' + name.split('/').map(encodeURIComponent).join('/')
-    })
+    if (body) page.html = renderBody(body.tokens, (ref) => resolve(file, ref))
   }
-  return { pages, entries, copies, ...(rootComponent && { rootComponent }) }
+  const hasMdx =
+    generated.size > 0 || [...files].some((file) => file.endsWith('.mdx'))
+  return {
+    pages,
+    entries,
+    copies,
+    ...(rootComponent && { rootComponent }),
+    ...(hasMdx && {
+      mdx: {
+        root,
+        assetFiles,
+        urls: [...urls],
+        generated: Object.fromEntries(generated),
+        caseSensitive,
+      },
+    }),
+  }
 }
