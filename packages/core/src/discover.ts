@@ -1,7 +1,16 @@
+import type {
+  ContentData,
+  PinguConfig,
+  RenderPage,
+  RenderPlan,
+} from './types.ts'
+
 import { readFile } from 'node:fs/promises'
 import { join, posix, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
+
 import { glob } from 'tinyglobby'
+
 import {
   contentData,
   frontMatter,
@@ -16,12 +25,6 @@ import {
   SourceError,
   trackOutputPaths,
 } from './paths.ts'
-import type {
-  ContentData,
-  PinguConfig,
-  RenderPage,
-  RenderPlan,
-} from './types.ts'
 
 export interface DiscoveryInput {
   root: string
@@ -116,7 +119,7 @@ export async function discover({
     } else if (
       file
         .split('/')
-        .some((part) =>
+        .some(part =>
           ['_components', '_hooks', '_actions', '_api', '_slices'].includes(
             part,
           ),
@@ -175,7 +178,7 @@ export async function discover({
       const stem = posix.basename(base, ext)
       const directories = parts.map((_, i) => parts.slice(0, i + 1).join('/'))
       const route = directories.map(
-        (dir) => segments.get(dir) ?? segment(posix.basename(dir), file),
+        dir => segments.get(dir) ?? segment(posix.basename(dir), file),
       )
       const processor = formats[ext]
       let data: ContentData = {}
@@ -227,7 +230,7 @@ export async function discover({
       pages.push({
         entry,
         source: join(root, file),
-        layouts: ['.', ...directories].flatMap((dir) => layouts.get(dir) ?? []),
+        layouts: ['.', ...directories].flatMap(dir => layouts.get(dir) ?? []),
       })
     } catch (cause) {
       if (cause instanceof SourceError) throw cause
@@ -239,7 +242,7 @@ export async function discover({
   }
 
   const assetFiles = [...files].filter(
-    (file) =>
+    file =>
       !/\.(?:[mc]?[jt]sx?|mdx?|html)$/i.test(file) &&
       !Object.hasOwn(formats, posix.extname(file)),
   )
@@ -247,10 +250,10 @@ export async function discover({
   for (const page of pages) {
     const file = relative(root, page.source).split(sep).join('/')
     const body = bodies.get(file)
-    if (body) page.html = renderBody(body.tokens, (ref) => resolve(file, ref))
+    if (body) page.html = renderBody(body.tokens, ref => resolve(file, ref))
   }
   const hasMdx =
-    generated.size > 0 || [...files].some((file) => file.endsWith('.mdx'))
+    generated.size > 0 || [...files].some(file => file.endsWith('.mdx'))
   return {
     pages,
     entries,

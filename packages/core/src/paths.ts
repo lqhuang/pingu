@@ -29,7 +29,7 @@ export function permalink(value: string, source: string): string {
       .slice(1)
       .replace(/\/$/, '')
       .split('/')
-      .map((part) => segment(decodeURIComponent(part), source))
+      .map(part => segment(decodeURIComponent(part), source))
     return `/${parts.join('/')}${value.endsWith('.html') ? '' : '/'}`
   } catch {
     throw new SourceError(source, `invalid permalink: ${value}`)
@@ -37,7 +37,9 @@ export function permalink(value: string, source: string): string {
 }
 
 export function outputName(url: string): string {
-  return decodeURIComponent(url.slice(1)) + (url.endsWith('/') ? 'index.html' : '')
+  return (
+    decodeURIComponent(url.slice(1)) + (url.endsWith('/') ? 'index.html' : '')
+  )
 }
 
 // A file can also collide with a different input's parent directory.

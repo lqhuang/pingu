@@ -1,16 +1,14 @@
+import type { VitePlugin } from 'waku/config'
+import type { NativeMdxModule } from './mdx.ts'
+import type { MdxSite } from './types.ts'
+
 import { readFile } from 'node:fs/promises'
 import { relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type { VitePlugin } from 'waku/config'
+
 import { frontMatter, sourceReferences } from './markdown.ts'
-import {
-  bindMdxImports,
-  mdxLinks,
-  parseMdx,
-  type NativeMdxModule,
-} from './mdx.ts'
+import { bindMdxImports, mdxLinks, parseMdx } from './mdx.ts'
 import { outputName, SourceError, trackOutputPaths } from './paths.ts'
-import type { MdxSite } from './types.ts'
 
 const formatPrefix = '\0pingu:format:'
 
@@ -35,7 +33,7 @@ export function mdxBuild(site: MdxSite): VitePlugin {
   return {
     name: 'pingu:node-mdx',
     enforce: 'pre',
-    applyToEnvironment: (env) => env.name === 'rsc',
+    applyToEnvironment: env => env.name === 'rsc',
     buildStart() {
       facades.clear()
       modules.clear()
@@ -65,7 +63,7 @@ export function mdxBuild(site: MdxSite): VitePlugin {
       const body = generated ?? frontMatter(await readFile(id, 'utf8')).markdown
       const tree = parseMdx(body, id)
       const links = new Map<string, string>()
-      mdxLinks(tree, (ref) => {
+      mdxLinks(tree, ref => {
         const url = rewrite(file, ref)
         links.set(ref, url)
         return url

@@ -1,17 +1,16 @@
-import { readFileSync } from 'node:fs'
 import type { LoadHook, ResolveHook } from 'node:module'
+import type { Root } from 'mdast'
+import type { NativeMdxModule } from './mdx.ts'
+
+import { readFileSync } from 'node:fs'
 import { extname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+
 import { createLoader } from '@mdx-js/node-loader'
-import type { Root } from 'mdast'
 import rehypeSlug from 'rehype-slug'
+
 import { frontMatter } from './markdown.ts'
-import {
-  bindMdxImports,
-  mdxLinks,
-  parseMdx,
-  type NativeMdxModule,
-} from './mdx.ts'
+import { bindMdxImports, mdxLinks, parseMdx } from './mdx.ts'
 
 const manifest = pathToFileURL(resolvePath('dist/server/mdx-modules.json'))
 let modules: Map<string, NativeMdxModule> | undefined
@@ -44,11 +43,11 @@ export const load: LoadHook = (url, context, next) => {
     mdxExtensions: [extname(path)],
     remarkPlugins: [
       function () {
-        this.parser = (source) =>
+        this.parser = source =>
           parseMdx(mod.generated ?? frontMatter(source).markdown, path)
         return (tree: Root) => {
           bindMdxImports(tree)
-          mdxLinks(tree, (ref) => mod.links[ref] ?? ref)
+          mdxLinks(tree, ref => mod.links[ref] ?? ref)
         }
       },
     ],

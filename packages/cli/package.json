@@ -2,9 +2,11 @@
   "name": "@pingu/cli",
   "version": "0.1.0",
   "description": "Preview and build a directory of content.",
-  "bin": { "pingu": "./src/main.ts" },
   "license": "Apache-2.0",
   "type": "module",
+  "bin": {
+    "pingu": "./src/main.ts"
+  },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@pingu/core": "workspace:*",

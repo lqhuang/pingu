@@ -24,8 +24,7 @@ export interface PinguConfig {
       text: string,
       file: string,
     ) => (
-      | { markdown: string; mdx?: never }
-      | { mdx: string; markdown?: never }
+      { markdown: string; mdx?: never } | { mdx: string; markdown?: never }
     ) & {
       data?: ContentData
     }

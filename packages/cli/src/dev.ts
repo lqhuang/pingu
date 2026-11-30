@@ -3,11 +3,13 @@ import { mkdtempSync } from 'node:fs'
 import { readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
+
 import { serve } from '@hono/node-server'
 import { serveStatic } from '@hono/node-server/serve-static'
 import { watch } from 'chokidar'
 import { createQueue, ensure, sleep, until } from 'effection'
 import { Hono } from 'hono'
+
 import { build } from './build.ts'
 
 const revisionPath = '/.pingu/revision'
@@ -23,10 +25,16 @@ export function* dev(root: string, single: string | undefined, port: number) {
   let site = { files: new Set<string>(), rendered: new Set<string>() }
   let revision = 0
   const app = new Hono()
-  app.get(revisionPath, (c) => c.text(String(revision), 200, { 'Cache-Control': 'no-store' }))
+  app.get(revisionPath, c =>
+    c.text(String(revision), 200, { 'Cache-Control': 'no-store' }),
+  )
   app.get('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
-    if (!revision) return c.html(`Waiting for the first successful build.${reloadScript(0)}`, 503)
+    if (!revision)
+      return c.html(
+        `Waiting for the first successful build.${reloadScript(0)}`,
+        503,
+      )
     let path: string
     try {
       path = decodeURIComponent(c.req.path.slice(1))
@@ -36,7 +44,10 @@ export function* dev(root: string, single: string | undefined, port: number) {
     const file = !path || path.endsWith('/') ? path + 'index.html' : path
     if (!site.files.has(file)) {
       if (site.files.has(path + '/index.html'))
-        return c.redirect(new URL(c.req.url).pathname + '/' + new URL(c.req.url).search, 308)
+        return c.redirect(
+          new URL(c.req.url).pathname + '/' + new URL(c.req.url).search,
+          308,
+        )
       return c.notFound()
     }
     if (site.rendered.has(file)) {
@@ -68,13 +79,16 @@ export function* dev(root: string, single: string | undefined, port: number) {
   const watcher = watch(root, {
     ignoreInitial: true,
     followSymlinks: false,
-    ignored: (path) =>
+    ignored: path =>
       relative(root, path)
         .split(sep)
-        .some((part) => part.startsWith('.') || part === 'node_modules' || part === 'dist'),
+        .some(
+          part =>
+            part.startsWith('.') || part === 'node_modules' || part === 'dist',
+        ),
   })
     .on('all', invalidate)
-    .on('error', (error) => {
+    .on('error', error => {
       console.error(error)
     })
   yield* ensure(() => until(watcher.close()))

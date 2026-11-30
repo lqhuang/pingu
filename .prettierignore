@@ -1,0 +1,4 @@
+packages/**/test/fixtures/*.json
+packages/**/tsconfig/
+apps/*/src/pages.gen.ts
+pnpm-lock.yaml

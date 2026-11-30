@@ -1,10 +1,12 @@
+import type { Config } from 'waku/config'
+import type { RenderPlan } from './types.ts'
+
 import { spawn } from 'node:child_process'
 import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Config } from 'waku/config'
+
 import { outputName, permalink } from './paths.ts'
-import type { RenderPlan } from './types.ts'
 
 const frameworkPackages = [
   'waku',
@@ -112,12 +114,12 @@ async function runWakuBuild(
     diagnostic = (diagnostic + chunk).slice(-65536)
   })
   let error: Error | undefined
-  child.once('error', (cause) => {
+  child.once('error', cause => {
     error = cause
   })
   // The caller may delete workDir immediately after cancellation. Wait for exit,
   // not just the AbortError emitted when Node requests termination.
-  const code = await new Promise<number | null>((done) =>
+  const code = await new Promise<number | null>(done =>
     child.once('close', done),
   )
   signal.throwIfAborted()

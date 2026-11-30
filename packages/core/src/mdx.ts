@@ -1,7 +1,9 @@
+import type { Nodes, Root } from 'mdast'
+
 import { isBuiltin } from 'node:module'
+
 import { createProcessor } from '@mdx-js/mdx'
 import { generate } from 'astring'
-import type { Nodes, Root } from 'mdast'
 import { toString } from 'mdast-util-to-string'
 import remarkGfm from 'remark-gfm'
 import { CONTINUE, EXIT, visit } from 'unist-util-visit'
@@ -20,7 +22,7 @@ export function mdxTitle(body: string, path: string) {
     )
   }
   let title: string | undefined
-  visit(parseMdx(body, path), 'heading', (node) => {
+  visit(parseMdx(body, path), 'heading', node => {
     if (node.depth === 1 && isStatic(node)) {
       const text = toString(node)
       if (text) {
@@ -34,7 +36,7 @@ export function mdxTitle(body: string, path: string) {
 }
 
 export function mdxLinks(tree: Root, resolve: (ref: string) => string) {
-  visit(tree, (node) => {
+  visit(tree, node => {
     if (
       node.type === 'link' ||
       node.type === 'image' ||
@@ -65,7 +67,7 @@ export function bindMdxImports(
       if (emit) {
         const locals =
           stmt.type === 'ImportDeclaration'
-            ? stmt.specifiers.map((s) => s.local.name)
+            ? stmt.specifiers.map(s => s.local.name)
             : []
         emit(
           key,

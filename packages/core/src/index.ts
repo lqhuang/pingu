@@ -1,3 +1,5 @@
+import type { DiscoveryInput, SitePlan } from './discover.ts'
+
 import { once } from 'node:events'
 import {
   constants,
@@ -16,8 +18,9 @@ import {
 } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, sep } from 'node:path'
 import { Worker } from 'node:worker_threads'
+
 import { glob } from 'tinyglobby'
-import type { DiscoveryInput, SitePlan } from './discover.ts'
+
 import { outputName, SourceError } from './paths.ts'
 import { renderWaku } from './waku.ts'
 
@@ -107,7 +110,7 @@ export async function buildSite(
     if (previous) await rm(backup, { recursive: true })
     return {
       files,
-      rendered: new Set(site.pages.map((page) => outputName(page.entry.url))),
+      rendered: new Set(site.pages.map(page => outputName(page.entry.url))),
     }
   } finally {
     await rm(work, { recursive: true, force: true })

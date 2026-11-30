@@ -29,8 +29,8 @@
     "typescript-eslint": "^8.73.0"
   },
   "devDependencies": {
-    "@pingu/tsconfig": "workspace:^",
     "@eslint/config-helpers": "^0.7.0",
+    "@pingu/tsconfig": "workspace:^",
     "@types/node": "catalog:",
     "@typescript/native": "catalog:",
     "typescript": "catalog:"

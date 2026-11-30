@@ -85,8 +85,8 @@ export default function Home({ entries }) {
   return (
     <ul>
       {entries
-        .filter((entry) => entry.tags.includes('news'))
-        .map((entry) => (
+        .filter(entry => entry.tags.includes('news'))
+        .map(entry => (
           <li key={entry.url}>
             <a href={entry.url}>{entry.title}</a>
           </li>

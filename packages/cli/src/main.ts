@@ -2,7 +2,9 @@
 import { realpath, stat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import { parseArgs } from 'node:util'
+
 import { exit, main, until } from 'effection'
+
 import { build } from './build.ts'
 import { dev } from './dev.ts'
 

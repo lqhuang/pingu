@@ -1,11 +1,14 @@
+import type { Token } from 'markdown-it'
+import type { ContentData } from './types.ts'
+
 import { posix } from 'node:path'
+
 import { compile } from 'ata-validator'
 import MarkdownIt from 'markdown-it'
-import type { Token } from 'markdown-it'
 import anchor from 'markdown-it-anchor'
 import { parse } from 'yaml'
+
 import { SourceError } from './paths.ts'
-import type { ContentData } from './types.ts'
 
 const md = new MarkdownIt().use(anchor)
 const checkData = compile<ContentData>({
@@ -43,7 +46,7 @@ export function contentData(value: unknown, source: string) {
 export function parseBody(markdown: string) {
   const tokens = md.parse(markdown, {})
   const heading = tokens.findIndex(
-    (t) => t.type === 'heading_open' && t.tag === 'h1',
+    t => t.type === 'heading_open' && t.tag === 'h1',
   )
   return {
     tokens,
