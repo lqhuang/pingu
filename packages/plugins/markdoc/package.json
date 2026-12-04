@@ -1,13 +1,17 @@
 {
   "name": "@pingu/plugin-markdoc",
   "version": "0.1.0",
-  "description": "",
-  "keywords": [],
+  "description": "Render Markdoc content with site React components in Pingu.",
   "license": "Apache-2.0",
-  "author": "",
   "type": "module",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@markdoc/markdoc": "^0.5.14",
+    "@pingu/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@pingu/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:"
   }
 }

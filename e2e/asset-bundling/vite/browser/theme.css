@@ -1,0 +1,7 @@
+@import './tone.css';
+
+a[href*='vite'] {
+  color: var(--vite-tone);
+  background: url('../../shared/swatch.svg') no-repeat right center;
+  padding-inline-end: 12px;
+}

@@ -1,13 +1,17 @@
 {
   "name": "@pingu/plugin-knap",
   "version": "0.1.0",
-  "description": "",
-  "keywords": [],
+  "description": "Expand Knap templates into Markdown content for Pingu.",
   "license": "Apache-2.0",
-  "author": "",
   "type": "module",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "exports": "./src/index.ts",
+  "dependencies": {
+    "@pingu/core": "workspace:*",
+    "knap": "^0.6.0",
+    "markdown-it": "^15.0.3"
+  },
+  "devDependencies": {
+    "@pingu/tsconfig": "workspace:*",
+    "@types/node": "catalog:"
   }
 }

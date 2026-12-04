@@ -1,0 +1,7 @@
+@import './tone.css';
+
+a[href*='webpack'] {
+  color: var(--webpack-tone);
+  background: url('../../shared/swatch.svg') no-repeat right center;
+  padding-inline-end: 12px;
+}

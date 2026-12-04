@@ -1,0 +1,8 @@
+{
+  "name": "fixture-local-cli",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pingu/core": "workspace:*"
+  }
+}

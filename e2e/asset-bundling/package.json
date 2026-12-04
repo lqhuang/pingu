@@ -1,0 +1,13 @@
+{
+  "name": "fixture-asset-bundling",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@parcel/config-default": "2.16.4",
+    "@parcel/plugin": "2.16.4",
+    "parcel": "2.16.4",
+    "unplugin": "3.7.0",
+    "webpack": "5.113.0",
+    "webpack-dev-server": "6.1.0"
+  }
+}

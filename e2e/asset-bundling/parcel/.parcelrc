@@ -1,0 +1,4 @@
+{
+  "extends": "@parcel/config-default",
+  "transformers": { "label.js": ["./transformer.cjs", "..."] }
+}

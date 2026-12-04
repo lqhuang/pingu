@@ -136,15 +136,17 @@ export async function renderWaku(
   plan: RenderPlan,
   workDir: string,
   signal: AbortSignal,
+  trackInputs = false,
 ) {
   signal.throwIfAborted()
   const project = resolve(workDir, 'waku')
   const output = join(project, 'dist', 'public')
   let assets: [string, string][] = []
+  const inputs = new Set<string>()
   if (!plan.pages.length) {
     await mkdir(output, { recursive: true })
     signal.throwIfAborted()
-    return { directory: output, assets }
+    return { directory: output, assets, inputs }
   }
 
   const src = join(project, 'src')
@@ -176,18 +178,30 @@ export async function renderWaku(
     ? `const { mdxBuild } = await import(/* @vite-ignore */ new URL(${JSON.stringify(new URL('./mdx-build.ts', import.meta.url).href)}).href);
 config.vite.plugins = [mdxBuild(${JSON.stringify(plan.mdx)})];`
     : ''
+  const watchFile = join(workDir, 'page-inputs.jsonl')
+  const watchPlugin = trackInputs
+    ? `const { pageInputs } = await import(/* @vite-ignore */ new URL(${JSON.stringify(new URL('./page-inputs.ts', import.meta.url).href)}).href);
+(config.vite.plugins ??= []).push(pageInputs(${JSON.stringify(watchFile)}));`
+    : ''
   await writeFile(
     join(project, 'waku.config.js'),
-    `const config = ${JSON.stringify(config)};\n${plugin}\nexport default config;`,
+    `const config = ${JSON.stringify(config)};\n${plugin}\n${watchPlugin}\nexport default config;`,
     {
       signal,
     },
   )
   await writeFile(join(src, 'waku.server.tsx'), serverEntry(plan), { signal })
   await runWakuBuild(project, signal, !!plan.mdx)
+  if (trackInputs) {
+    for (const line of (await readFile(watchFile, 'utf8'))
+      .trimEnd()
+      .split('\n')) {
+      for (const file of JSON.parse(line) as string[]) inputs.add(file)
+    }
+  }
   if (plan.mdx)
     assets = JSON.parse(
       await readFile(join(project, 'dist/server/mdx-assets.json'), 'utf8'),
     ) as [string, string][]
-  return { directory: output, assets }
+  return { directory: output, assets, inputs }
 }

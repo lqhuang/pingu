@@ -1,0 +1,11 @@
+{
+  "name": "fixture-content-plugins",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pingu/core": "workspace:*",
+    "@pingu/plugin-knap": "workspace:*",
+    "@pingu/plugin-markdoc": "workspace:*",
+    "react": "catalog:"
+  }
+}

@@ -1,0 +1,10 @@
+# {{ product }}
+
+Wait...
+Next
+
+{% for e in entries %}
+- [{{ e.title }}]({{ e.url }})
+{% endfor %}
+
+[Counter](./topic.mdoc?q=1#demo)

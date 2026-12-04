@@ -1,16 +1,16 @@
-import type { Token } from 'markdown-it'
+import type { Env, MarkdownIt, Token } from 'markdown-it'
 import type { ContentData } from './types.ts'
 
 import { posix } from 'node:path'
 
 import { compile } from 'ata-validator'
-import MarkdownIt from 'markdown-it'
+import MarkdownParser from 'markdown-it'
 import anchor from 'markdown-it-anchor'
 import { parse } from 'yaml'
 
 import { SourceError } from './paths.ts'
 
-const md = new MarkdownIt().use(anchor)
+export const createMarkdown = () => new MarkdownParser().use(anchor)
 const checkData = compile<ContentData>({
   type: 'object',
   properties: {
@@ -43,13 +43,21 @@ export function contentData(value: unknown, source: string) {
   return result.data
 }
 
-export function parseBody(markdown: string) {
-  const tokens = md.parse(markdown, {})
+export function readFrontMatter(text: string, file: string) {
+  const { markdown, data } = frontMatter(text)
+  return { markdown, data: contentData(data ?? {}, file) }
+}
+
+export function parseBody(md: MarkdownIt, markdown: string) {
+  const env: Env = {}
+  const tokens = md.parse(markdown, env)
   const heading = tokens.findIndex(
     t => t.type === 'heading_open' && t.tag === 'h1',
   )
   return {
     tokens,
+    md,
+    env,
     title: heading < 0 ? undefined : tokens[heading + 1]?.content,
   }
 }
@@ -83,7 +91,10 @@ export function sourceReferences(
   }
 }
 
-export function renderBody(tokens: Token[], resolve: (ref: string) => string) {
+export function renderBody(
+  { md, tokens, env }: ReturnType<typeof parseBody>,
+  resolve: (ref: string) => string,
+) {
   function rewrite(token: Token) {
     const attr =
       token.type === 'link_open'
@@ -96,5 +107,5 @@ export function renderBody(tokens: Token[], resolve: (ref: string) => string) {
     token.children?.forEach(rewrite)
   }
   tokens.forEach(rewrite)
-  return md.renderer.render(tokens, md.options, {})
+  return md.renderer.render(tokens, md.options, env)
 }

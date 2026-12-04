@@ -1,0 +1,1 @@
+Direct mode includes this file even though no entry imports it.

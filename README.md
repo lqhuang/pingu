@@ -65,6 +65,8 @@ Open `/posts/hello/` at the local address printed by the CLI. To preview just th
 
 Run `pnpm pingu build my-site` to write `my-site/dist/`. Serve that directory with any static web server that supports `index.html`. Keep the entire directory, including Waku's assets and navigation data. Neither Pingu nor a Node.js server is required to read the published site.
 
+For runnable sites that exercise the CLI, MDX, content plugins, and asset bundlers, see the [end-to-end fixture projects](./e2e/README.md).
+
 The CLI searches the directory you pass, or the current directory if you omit the argument. It does not look for `src/pages`. A page at `src/pages/other.md` therefore has the URL `/src/pages/other/` unless you pass `src/pages` as the root. No Waku project or configuration is required.
 
 ### Pages, layouts, and URLs
@@ -96,17 +98,68 @@ export default function Home({ entries }) {
 }
 ```
 
-To add a content format, create `pingu.config.ts` in the CLI directory. Each handler receives the source text and the path relative to that directory. It returns Markdown and optional page metadata:
+Register content formats in `pingu.config.ts`. Add the packages you import to your site's dependencies. Knap produces Markdown text. Markdoc renders tags with the named React components exported by your site:
 
 ```ts
+import type { PinguConfig } from '@pingu/core'
+
+import { defineMarkupContent } from '@pingu/core'
+import { knap } from '@pingu/plugin-knap'
+import { markdoc } from '@pingu/plugin-markdoc'
+
 export default {
   formats: {
-    '.note': (text: string) => ({ markdown: text, data: { tags: ['news'] } }),
+    '.knap': knap({ variables: { product: 'Pingu' } }),
+    '.mdoc': markdoc({
+      tags: { counter: { render: 'Counter', selfClosing: true } },
+      components: './_components/markdoc.ts',
+    }),
+    '.note': defineMarkupContent(({ text }) => ({
+      data: { tags: ['news'] },
+      render: () => ({ markdown: text }),
+    })),
+  },
+  markdown(md) {
+    md.set({ typographer: true })
+  },
+} satisfies PinguConfig
+```
+
+Each extension uses the nearest matching declaration in the source directory or its ancestors, up to the CLI root. A nested configuration can replace `.md` without changing how Pingu renders Markdown returned by Knap. The `markdown` callbacks configure `markdown-it` in order from parent to child. Markdoc and MDX do not run these callbacks.
+
+The prepare function receives `{ text, file, configFile }`. It returns optional metadata and a static `heading`, plus a `render` function. Pingu assigns final URLs and titles before calling `render({ page, entries, resolveReference })`. Return either `{ markdown }` or `{ mdx }`. Both functions can return synchronously or asynchronously. To migrate an old handler, move `data` into the prepare result and return the body from `render`. Supply a static `heading` if the title must not fall back to the filename.
+
+Markdoc resolves the component module relative to the configuration that registered it. For example, export `Counter` from that module and use `{% counter /%}` in an article. The component can use `'use client'`. Standard article links and images resolve relative to the source article. Custom tag attributes pass through unchanged.
+
+Use `pingu build site/guide --config site/pingu.config.ts` to inherit configuration above the page root without publishing the rest of the site. `pingu dev site/guide/a.mdoc --config site/pingu.config.ts` previews only that file at `/`.
+
+Run Pingu only on sites you trust. Configuration, format handlers, and JSX modules execute local code. The preview rebuilds the site on change and reloads generated pages after a successful build. If a build fails, the terminal reports the source and the previous site stays available. `build` does not replace a non-empty `dist/` from another tool.
+
+### Independent browser assets
+
+Declare browser scripts, stylesheets, or standalone HTML in `pingu.config.ts`. Each entry maps a public URL to a source file relative to that configuration:
+
+```ts
+// my-site/tools/pingu.config.ts
+export default {
+  assets: {
+    directories: ['./assets'],
+    entries: { '/tools/search.js': './assets/search.ts' },
   },
 }
 ```
 
-Run Pingu only on sites you trust. Configuration, format handlers, and JSX modules execute local code. The preview rebuilds the site on change and reloads generated pages after a successful build. If a build fails, the terminal reports the source and the previous site stays available. `build` does not replace a non-empty `dist/` from another tool.
+`pingu build my-site` compiles `search.ts` with Pingu's Vite and publishes `/tools/search.js`. Load it with `<script type="module" src="/tools/search.js"></script>` on the pages that need it. Pingu does not inject scripts or styles into pages. Waku still builds React client components. `public/` still publishes files unchanged.
+
+To use another bundler, set `assets.bundler` in the source directory or an ancestor, for example `{ name: 'parcel', config: './.parcelrc' }`. Install `parcel` or `webpack` in the site project. For webpack development, also install `webpack-dev-server`. Pingu tests Vite 8.4.0, Parcel 2.16.4, webpack 5.113.0, and webpack-dev-server 6.1.0. A missing bundler is an error; Pingu does not fall back to Vite.
+
+Use a single browser configuration for webpack. Its native TypeScript support strips types; configure a loader for syntax that needs code generation, such as enums. Parcel builds browser application entries: run the initialization code in the entry itself. An unused named export is not a published library API.
+
+To share a module transform between Vite and webpack, register the corresponding unplugin adapter in each native configuration. Parcel uses its native plugins. Ordinary file entries do not need unplugin.
+
+The native configuration path is optional and relative to the declaring configuration. A child directory can change bundlers without inheriting the old bundler's configuration. `pingu dev` starts and stops each bundler and serves the same entry URLs as `build`. Hot updates use the bundler's own client. For example, a Waku page that loads only a Vite stylesheet can fetch the updated CSS, but needs a Vite script entry on the page to apply the change without a refresh.
+
+Use `--assets-mode=direct` to copy the declared directories instead. In the example, the only address for the script is then `/tools/assets/search.ts`. Its bytes do not change. Every entry must be inside a declared directory in this mode. Markdown links to entry source files follow the selected mode. In bundle mode, use `public/` for images that need a fixed URL outside the module graph.
 
 ## Credit
 

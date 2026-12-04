@@ -1,0 +1,6 @@
+{
+  "extends": "@pingu/tsconfig/nodejs.json",
+  "compilerOptions": { "rootDir": "src", "outDir": ".emit" },
+  "references": [{ "path": "../../core" }],
+  "include": ["src/**/*.ts"]
+}

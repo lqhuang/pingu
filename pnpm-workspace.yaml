@@ -2,13 +2,18 @@ autoDedupe: true
 
 packages:
   - apps/*
+  - e2e/*
   - packages/*
+  - packages/plugins/*
   - packages/third-party/*
   - packages/toolchain/*
 
 allowBuilds:
+  '@parcel/watcher': true
   '@swc/core': true
   esbuild: true
+  lmdb: true
+  msgpackr-extract: true
   protobufjs: false
 
 catalog:

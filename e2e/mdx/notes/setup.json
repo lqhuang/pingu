@@ -1,0 +1,19 @@
+{
+  "heading": "Setup",
+  "body": [
+    "---",
+    "permalink: /wrong/",
+    "---",
+    "",
+    "import Tip from '../posts/_components/tip.mdx'",
+    "import Glossary from '../posts/glossary.mdx'",
+    "",
+    "# Setup",
+    "",
+    "<Tip page={props.page} />",
+    "",
+    "<Glossary />",
+    "",
+    "<nav>{props.entries.map(e => <a key={e.url} href={e.url}>{e.title}</a>)}</nav>"
+  ]
+}
