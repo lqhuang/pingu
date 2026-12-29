@@ -50,7 +50,7 @@ catalog:
   jotai: ^3.0.1
   jotai-babel: ^0.3.0
 
-  hono: ^4.13.13
+  hono: ^4.13.26
   waku: ^1.0.0-rc.5
   '@stylexjs/stylex': ^0.19.1
   '@stylexjs/unplugin': ^0.19.1
